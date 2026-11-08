@@ -1,0 +1,812 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+<meta name="color-scheme" content="dark" />
+<link rel="icon" href="data:," />
+<title>抬棺双人游戏</title>
+<style>
+  :root{
+    --bg:#17171a; --panel:#222228; --panel2:#2b2b33; --line:#3d3d47;
+    --ink:#eceaf2; --sub:#a7a5b3; --accent:#e8c15a; --danger:#e0655f; --ok:#7fc97f;
+    --btn:#33333d;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);
+    font-family:"PingFang SC","Microsoft YaHei",system-ui,-apple-system,"Segoe UI",sans-serif;}
+  .wrap{max-width:1060px;margin:0 auto;padding:14px 14px 30px;}
+  h1{font-size:22px;margin:2px 0 2px;letter-spacing:.5px;}
+  .lede{color:var(--sub);font-size:13.5px;line-height:1.65;margin:0 0 12px;}
+  .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px;}
+  .seg{display:flex;background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden;}
+  .seg button{appearance:none;border:0;background:transparent;color:var(--sub);
+    font-size:14px;padding:9px 14px;cursor:pointer;font-family:inherit;}
+  .seg button.on{background:var(--accent);color:#1c1a12;font-weight:700;}
+  button.act{appearance:none;border:1px solid var(--line);background:var(--btn);color:var(--ink);
+    font-size:14px;padding:9px 14px;border-radius:12px;cursor:pointer;font-family:inherit;}
+  button.act:active{transform:translateY(1px);}
+  button.act.primary{background:var(--accent);border-color:var(--accent);color:#1c1a12;font-weight:700;}
+  .online{display:none;background:var(--panel);border:1px solid var(--line);border-radius:14px;
+    padding:12px 14px;margin-bottom:10px;}
+  .online.show{display:block;}
+  .online .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0;}
+  .online input{background:var(--panel2);border:1px solid var(--line);color:var(--ink);
+    border-radius:10px;padding:9px 12px;font-size:16px;width:150px;text-transform:uppercase;font-family:inherit;}
+  .code{font-size:26px;font-weight:800;letter-spacing:5px;color:var(--accent);}
+  .status{font-size:13.5px;color:var(--sub);min-height:20px;margin:2px 0 8px;}
+  .status b{color:var(--ink);}
+  .status .err{color:var(--danger);} .status .good{color:var(--ok);}
+  .stage{position:relative;border:1px solid var(--line);border-radius:16px;overflow:hidden;background:#232328;}
+  canvas{display:block;width:100%;touch-action:none;}
+  .hud{position:absolute;top:10px;left:10px;right:10px;display:flex;gap:10px;align-items:flex-start;pointer-events:none;}
+  .meter{flex:1;max-width:340px;background:rgba(14,14,17,.72);border:1px solid rgba(255,255,255,.14);
+    border-radius:10px;padding:7px 10px 9px;}
+  .meter label{font-size:11.5px;color:#cfccd8;display:block;margin-bottom:5px;}
+  .track{position:relative;height:10px;background:#101013;border-radius:6px;overflow:visible;}
+  .track .zone{position:absolute;top:0;bottom:0;left:32%;right:32%;background:rgba(127,201,127,.35);border-radius:6px;}
+  .track .dot{position:absolute;top:50%;width:16px;height:16px;border-radius:50%;background:#f2ead8;
+    border:2px solid #111;transform:translate(-50%,-50%);left:50%;}
+  .prog{flex:1;max-width:260px;margin-left:auto;background:rgba(14,14,17,.72);border:1px solid rgba(255,255,255,.14);
+    border-radius:10px;padding:7px 10px 9px;}
+  .prog label{font-size:11.5px;color:#cfccd8;display:block;margin-bottom:5px;}
+  .prog .bar2{height:10px;background:#101013;border-radius:6px;overflow:hidden;}
+  .prog .fill{height:100%;width:0%;background:var(--accent);}
+  .banner{position:absolute;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;
+    background:rgba(10,10,13,.62);text-align:center;padding:20px;}
+  .banner.show{display:flex;}
+  .banner .big{font-size:30px;font-weight:800;margin-bottom:8px;}
+  .banner .small{color:#d8d5e0;font-size:14.5px;line-height:1.7;margin-bottom:14px;max-width:420px;}
+  .rtt{position:absolute;top:64px;right:10px;background:rgba(14,14,17,.72);border:1px solid rgba(255,255,255,.14);border-radius:8px;padding:4px 8px;font-size:11.5px;color:#cfccd8;pointer-events:none;display:none;}
+  /* ---------- touch controls ---------- */
+  .touch{position:absolute;left:0;right:0;bottom:0;display:none;justify-content:space-between;
+    padding:0 12px calc(12px + env(safe-area-inset-bottom));pointer-events:none;}
+  .touch.show{display:flex;}
+  .tgroup{display:flex;align-items:flex-end;gap:14px;pointer-events:none;}
+  .tgroup .joy,.tgroup .jump{pointer-events:auto;}
+  .joy{position:relative;width:124px;height:124px;border-radius:50%;
+    background:rgba(20,20,25,.5);border:1.5px solid rgba(255,255,255,.35);touch-action:none;}
+  .joy .knob{position:absolute;left:50%;top:50%;width:56px;height:56px;border-radius:50%;
+    background:rgba(240,238,230,.85);border:2px solid rgba(0,0,0,.35);transform:translate(-50%,-50%);}
+  .joy .who{position:absolute;left:0;right:0;top:-22px;text-align:center;font-size:12px;color:#e8e6ee;
+    text-shadow:0 1px 3px #000;}
+  .jump{width:84px;height:84px;border-radius:50%;border:2px solid rgba(0,0,0,.3);
+    background:rgba(232,193,90,.92);color:#221d0d;font-size:17px;font-weight:800;font-family:inherit;touch-action:none;}
+  .jump:active{background:#f4d67e;}
+  .solo-set{justify-content:space-between;width:100%;}
+  .help{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-top:12px;
+    font-size:13.5px;line-height:1.8;color:var(--sub);}
+  .help b{color:var(--ink);}
+  .help .cols{display:grid;grid-template-columns:1fr 1fr;gap:4px 22px;}
+  @media (max-width:640px){ .help .cols{grid-template-columns:1fr;} h1{font-size:19px;}
+    .joy{width:94px;height:94px;} .joy .knob{width:46px;height:46px;}
+    .jump{width:66px;height:66px;font-size:15px;}
+    .tgroup{gap:8px;} .touch{padding:0 8px calc(10px + env(safe-area-inset-bottom));}
+    .meter,.prog{padding:5px 8px 7px;}
+    .meter label,.prog label{font-size:10.5px;white-space:nowrap;overflow:hidden;}
+    .meter{max-width:56%;} .prog{max-width:36%;} }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>抬棺双人游戏</h1>
+  <p class="lede">照视频里那样：两名抬棺人一前一后扛起棺材，棺材上还躺着一位。步调不一致，棺材就会倾斜，上面那位会慢慢滑向一边——滑下去、翻了棺、或谁掉进坑里，都算送葬失败。协力走完石板路，把棺材送进墓园拱门。</p>
+
+  <div class="bar">
+    <div class="seg" id="modeSeg">
+      <button data-mode="local" class="on">本地双人</button>
+      <button data-mode="solo">单人练习</button>
+      <button data-mode="online">在线联机</button>
+    </div>
+    <button class="act primary" id="startBtn">开始送行</button>
+    <button class="act" id="resetBtn">重来</button>
+    <button class="act" id="touchBtn">触屏按键：自动</button>
+  </div>
+
+  <div class="online" id="onlinePanel">
+    <div class="row">
+      <button class="act primary" id="createBtn">创建房间（我当后位）</button>
+      <span id="codeBox" style="display:none">房间码 <span class="code" id="roomCode"></span>　把这个码发给朋友</span>
+    </div>
+    <div class="row">
+      <input id="joinInput" placeholder="输入房间码" maxlength="5" autocomplete="off" />
+      <button class="act" id="joinBtn">加入房间（我当前位）</button>
+    </div>
+    <div class="row" style="color:var(--sub);font-size:13px">联机走服务器运算：物理全在服务器上跑，两个手机只发按键、只管渲染；两人都要保持这个页面打开。</div>
+  </div>
+
+  <div class="status" id="status">本地双人：左边的人用 <b>A / D + W</b>，右边的人用 <b>← / → + ↑</b>。点「开始送行」出发。</div>
+
+  <div class="stage" id="stage">
+    <canvas id="cv"></canvas>
+    <div class="hud">
+      <div class="meter"><label>棺材上那位的位置（绿区外危险）</label>
+        <div class="track"><div class="zone"></div><div class="dot" id="corpseDot"></div></div></div>
+      <div class="prog"><label>送往墓园</label><div class="bar2"><div class="fill" id="progFill"></div></div></div>
+    </div>
+    <div class="banner" id="banner">
+      <div class="big" id="bannerTitle">送葬失败</div>
+      <div class="small" id="bannerText"></div>
+      <button class="act primary" id="againBtn">再送一次</button>
+    </div>
+    <div class="touch" id="touchLayer"></div>
+    <div class="rtt" id="rttBox"></div>
+  </div>
+
+  <div class="help">
+    <div class="cols">
+      <div><b>后位（左，黑礼帽）：</b>A / D 左右走，W 跳</div>
+      <div><b>前位（右，白脸）：</b>← / → 左右走，↑ 跳</div>
+      <div><b>手机：</b>每人一套虚拟摇杆 + 跳按钮；本地双人时左右各一套，联机时只显示自己那套</div>
+      <div><b>要点：</b>上台阶、过断口要一起跳；一人先跳，棺材就会歪，上面那位会往低处滑</div>
+      <div><b>落败条件：</b>棺材上那位滑落 / 棺材倾角过大翻覆 / 任一抬棺人掉进坑里</div>
+      <div><b>获胜：</b>两名抬棺人都走进墓园拱门</div>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ================= 基础 ================= */
+var cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+var stage = document.getElementById('stage');
+var W = 960, H = 540, DPR = 1;
+function resize(){
+  var w = stage.clientWidth;
+  var portrait = window.innerHeight > window.innerWidth;
+  var h = Math.round(w * (portrait ? 1.02 : 0.54));
+  h = Math.max(300, Math.min(h, 600));
+  DPR = Math.min(window.devicePixelRatio || 1, 2);
+  cv.width = w * DPR; cv.height = h * DPR;
+  cv.style.height = h + 'px';
+  W = w; H = h;
+}
+window.addEventListener('resize', resize);
+
+/* ================= 关卡 ================= */
+/* top = 地面高度（越大越高），坑 = 没有平台 */
+var PLATS = [
+  {x:-200, w:920,  top:0},
+  {x:790,  w:420,  top:0},
+  {x:1210, w:630,  top:55},
+  {x:1840, w:380,  top:0},
+  {x:2290, w:310,  top:0},
+  {x:2600, w:370,  top:55},
+  {x:3040, w:260,  top:55},
+  {x:3300, w:900,  top:55}
+];
+var GATE_X = 3980, WORLD_END = 4200;
+var MOURNERS = [520, 1080, 1620, 2050, 2420, 2780, 3120, 3560];
+function groundAt(x){
+  for (var i=0;i<PLATS.length;i++){ var p=PLATS[i]; if (x>=p.x && x<=p.x+p.w) return p.top; }
+  return -Infinity;
+}
+
+/* ================= 状态 ================= */
+var GRAV=2100, SPEED=265, JUMP=900, COFFIN_LEN=195;
+var state, camX=0, walkPhase=[0,0];
+var dispB=[{x:210,h:0},{x:405,h:0}]; // 插值显示位置：跟随服务器状态平滑移动
+function newBearer(x){ return {x:x, h:0, vh:0, ground:true, face:1, moving:false}; }
+function reset(){
+  state = {
+    phase:'ready', // ready | play | fail | win
+    b:[newBearer(210), newBearer(210+COFFIN_LEN)],
+    corpse:0, corpseV:0, // 沿棺材偏移 -1..1（1=一端）
+    tilt:0, time:0, failWhy:'', shake:0, fallY:0,
+    buffUntil:0, ya:{x:0,h:0,active:false,next:3}
+  };
+  dispB[0].x = 210; dispB[0].h = 0; dispB[1].x = 210+COFFIN_LEN; dispB[1].h = 0;
+  camX = 0;
+  hideBanner();
+}
+var inputs = [ {l:false,r:false,j:false}, {l:false,r:false,j:false} ];
+
+/* ================= 模式 / 联机 ================= */
+var mode = 'local'; // local | solo | online
+var net = { ws:null, connected:false, isGuest:false, player:0, code:null };
+var statusEl = document.getElementById('status');
+function setStatus(html){ statusEl.innerHTML = html; }
+function esc(s){ return String(s||'').replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+
+document.getElementById('modeSeg').addEventListener('click', function(e){
+  var b = e.target.closest('button'); if(!b) return;
+  var btns = this.querySelectorAll('button');
+  for (var i=0;i<btns.length;i++) btns[i].classList.remove('on');
+  b.classList.add('on');
+  mode = b.getAttribute('data-mode');
+  document.getElementById('onlinePanel').classList.toggle('show', mode==='online');
+  teardownNet(); reset(); buildTouch();
+  if (mode==='local') setStatus('本地双人：左边的人用 <b>A / D + W</b>，右边的人用 <b>← / → + ↑</b>。点「开始送行」出发。');
+  if (mode==='solo') setStatus('单人练习：你控制<b>后位</b>（A / D + W 或左侧摇杆），前位由电脑配合你。');
+  if (mode==='online') setStatus('在线联机：一人点「创建房间」拿到房间码，另一人输入房间码加入。连上后点「开始送行」。');
+});
+
+/* ================= 物理 ================= */
+function stepBearer(b, inp, dt, speed, fly){
+  speed = speed || SPEED;
+  var dir = (inp.r?1:0) - (inp.l?1:0);
+  b.moving = dir!==0 && b.ground;
+  if (dir!==0) b.face = dir;
+  if (dir!==0){
+    var nx = b.x + dir*speed*dt;
+    var gAhead = groundAt(nx + dir*14);
+    if (!(gAhead > b.h + 16)) b.x = nx; // 前方台阶太高则挡住
+  }
+  if (fly){
+    b.ground = false; b.vh = 0;
+    var g = groundAt(b.x);
+    var target = (g===-Infinity) ? b.h : g + 120;
+    b.h += (target - b.h) * Math.min(1, dt*6);
+    b.x = Math.max(-60, Math.min(b.x, WORLD_END));
+    return null;
+  }
+  if (inp.j && b.ground){ b.vh = JUMP; b.ground = false; }
+  if (!b.ground){
+    var prevH = b.h;
+    b.vh -= GRAV*dt; b.h += b.vh*dt;
+    var g = groundAt(b.x);
+    if (b.vh <= 0 && prevH >= g && b.h <= g){ b.h = g; b.vh = 0; b.ground = true; }
+    if (b.h < -320) return 'pit';
+  } else {
+    var g2 = groundAt(b.x);
+    if (g2 === -Infinity){ b.ground = false; b.vh = 0; }
+    else if (g2 < b.h){ b.ground = false; b.vh = 0; } // 走下台阶
+    else b.h = g2;
+  }
+  b.x = Math.max(-60, Math.min(b.x, WORLD_END));
+  return null;
+}
+function aiControl(me, partner){
+  var out = {l:false, r:false, j:false};
+  var target = partner.x + COFFIN_LEN;
+  var dx = target - me.x;
+  if (dx > 14) out.r = true; else if (dx < -14) out.l = true;
+  if (me.ground){
+    var aheadX = me.x + (out.r?46:(out.l?-46:0));
+    var gA = groundAt(aheadX), gHere = groundAt(me.x);
+    var needJump = (gA === -Infinity) || (gA > me.h + 16);
+    var partnerJumping = !partner.ground && partner.vh > 120;
+    if ((needJump && (out.r||out.l)) || (partnerJumping && Math.abs(partner.x - (me.x - COFFIN_LEN)) < 60)) out.j = true;
+  }
+  return out;
+}
+function simulate(dt){
+  if (state.phase !== 'play') return;
+  state.time += dt;
+  var buff = state.time < state.buffUntil;
+  var speed = SPEED * (buff ? 1.8 : 1);
+  var prevGround = [state.b[0].ground, state.b[1].ground];
+  var in1 = inputs[0], in2;
+  if (mode==='solo') in2 = aiControl(state.b[1], state.b[0]);
+  else in2 = inputs[1];
+
+  if (stepBearer(state.b[0], in1, dt, speed, buff) === 'pit') return fail('后位抬棺人掉进了坑里。两人一具棺材，谁都不能少。');
+  if (stepBearer(state.b[1], in2, dt, speed, buff) === 'pit') return fail('前位抬棺人掉进了坑里。两人一具棺材，谁都不能少。');
+
+  /* 棺材刚性：两人水平距离约束 */
+  var b0 = state.b[0], b1 = state.b[1];
+  var gap = b1.x - b0.x;
+  if (gap > COFFIN_LEN + 26){ var pull = (gap - COFFIN_LEN - 26)/2; b0.x += pull; b1.x -= pull; }
+  if (gap < COFFIN_LEN - 70){ var push = (COFFIN_LEN - 70 - gap)/2; b0.x -= push; b1.x += push; }
+
+  /* 倾角：由两人肩高差决定 */
+  var sh0 = b0.h + 150, sh1 = b1.h + 150;
+  var ang = Math.atan2(sh0 - sh1, Math.max(60, b1.x - b0.x)); // 正=前高后低，尸体往低处滑
+  state.tilt = ang;
+
+  /* 落地稳一下棺材上那位 */
+  for (var li=0; li<2; li++) if (!prevGround[li] && state.b[li].ground) state.corpseV *= 0.6;
+
+  if (buff){
+    state.corpseV = 0;
+    state.corpse += (0 - state.corpse) * Math.min(1, dt*8);
+  } else {
+    if (Math.abs(ang) > 1.30) return fail('棺材翻了个底朝天。步调差太多，棺材撑不住这样的倾斜。');
+    /* 棺材上那位：沿棺材滑动（比以前滑得慢、稳得快） */
+    var acc = Math.sin(ang) * 1.1;
+    state.corpseV += acc * dt;
+    state.corpseV *= Math.pow(0.30, dt); // 摩擦
+    state.corpse += state.corpseV * dt;
+    if (Math.abs(state.corpse) > 1.15) return fail('棺材上那位从' + (state.corpse>0?'后面':'前面') + '滑了下去。棺材一歪，他就往低处滑——跳台阶、过断口时务必两人同时起跳。');
+  }
+  if (Math.abs(state.corpse) > 0.85) state.shake = Math.min(6, state.shake + dt*22); else state.shake = Math.max(0, state.shake - dt*30);
+
+  /* 隐藏的雅字：空中随机出现，吃到就无敌快速飞行 2 秒 */
+  var ya = state.ya, mid = (b0.x + b1.x)/2;
+  if (!ya.active && state.time >= ya.next){
+    var yx = Math.min(mid + 350 + Math.random()*450, 3900);
+    while (groundAt(yx) === -Infinity && yx < 3950) yx += 40;
+    ya.x = yx; ya.h = groundAt(yx) + 130 + Math.random()*80; ya.active = true;
+  }
+  if (ya.active){
+    if (mid > ya.x + 200){ ya.active = false; ya.next = state.time + 6 + Math.random()*6; }
+    else {
+      var got = false;
+      for (var bi=0; bi<2; bi++){
+        var dx = state.b[bi].x - ya.x, dy = (state.b[bi].h + 75) - ya.h;
+        if (dx*dx + dy*dy < 75*75){ got = true; break; }
+      }
+      if (!got){
+        var cmx = mid - ya.x, cmy = ((sh0+sh1)/2 - 8) - ya.h;
+        if (cmx*cmx + cmy*cmy < 85*85) got = true;
+      }
+      if (got){ ya.active = false; ya.next = state.time + 9 + Math.random()*6; state.buffUntil = state.time + 2.0; }
+    }
+  }
+
+  for (var i=0;i<2;i++) if (state.b[i].moving) walkPhase[i] += dt*11;
+
+  if (b0.x > GATE_X && b1.x > GATE_X){
+    state.phase = 'win';
+    showBanner('送达墓园', '棺材平稳落地，全程用时 ' + state.time.toFixed(1) + ' 秒。两位配合得不错。');
+    setStatus('<span class="good"><b>成功送达！</b></span> 点「再送一次」或「重来」再玩一局。');
+  }
+  var mid2 = (b0.x + b1.x)/2;
+  camX += ((mid2 - W*0.42) - camX) * Math.min(1, dt*5);
+  camX = Math.max(-40, Math.min(camX, WORLD_END - W + 80));
+}
+function fail(why){
+  if (state.phase !== 'play') return;
+  state.phase = 'fail'; state.failWhy = why; state.shake = 8;
+  showBanner('送葬失败', why);
+  setStatus('<span class="err"><b>失败。</b></span> ' + why);
+}
+function showBanner(t, x){
+  document.getElementById('bannerTitle').textContent = t;
+  document.getElementById('bannerText').textContent = x;
+  document.getElementById('banner').classList.add('show');
+}
+function hideBanner(){ document.getElementById('banner').classList.remove('show'); }
+function startGame(){
+  if (mode==='online'){
+    if (!net.connected){ setStatus('<span class="err">还没连上对方。</span> 先创建/加入房间，等对方进来再开始。'); return; }
+    if (net.isGuest){ setStatus('等房主点「开始送行」。运算在服务器上，房主开始后两人一起走。'); return; }
+    if (net.ws && net.ws.readyState===1) net.ws.send(JSON.stringify({t:'start'}));
+    return;
+  }
+  reset(); state.phase = 'play'; hideBanner();
+  setStatus('送行中——留意上方棺材上那位的位置，两人尽量同时起跳。');
+}
+document.getElementById('startBtn').addEventListener('click', startGame);
+document.getElementById('resetBtn').addEventListener('click', function(){
+  reset();
+  if (mode==='online' && net.ws && net.ws.readyState===1) net.ws.send(JSON.stringify({t:'reset'}));
+  setStatus('已回到起点。点「开始送行」出发。');
+});
+document.getElementById('againBtn').addEventListener('click', startGame);
+
+/* ================= 键盘 ================= */
+var KEYMAP = [
+  {l:'KeyA', r:'KeyD', j:'KeyW'},
+  {l:'ArrowLeft', r:'ArrowRight', j:'ArrowUp'}
+];
+window.addEventListener('keydown', function(e){
+  for (var i=0;i<2;i++){
+    if (e.code===KEYMAP[i].l) inputs[i].l = true;
+    if (e.code===KEYMAP[i].r) inputs[i].r = true;
+    if (e.code===KEYMAP[i].j){ inputs[i].j = true; e.preventDefault(); }
+  }
+  if (['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Space'].indexOf(e.code)>=0) e.preventDefault();
+  if (state && state.phase==='ready' && mode!=='online') startGame();
+});
+window.addEventListener('keyup', function(e){
+  for (var i=0;i<2;i++){
+    if (e.code===KEYMAP[i].l) inputs[i].l = false;
+    if (e.code===KEYMAP[i].r) inputs[i].r = false;
+    if (e.code===KEYMAP[i].j) inputs[i].j = false;
+  }
+});
+
+/* ================= 触屏控制 ================= */
+var touchMode = 'auto'; // auto | on | off
+var isTouchDev = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
+document.getElementById('touchBtn').addEventListener('click', function(){
+  touchMode = touchMode==='auto' ? 'on' : (touchMode==='on' ? 'off' : 'auto');
+  this.textContent = '触屏按键：' + (touchMode==='auto'?'自动':(touchMode==='on'?'开':'关'));
+  buildTouch();
+});
+function makeControlSet(playerIdx, label){
+  var g = document.createElement('div'); g.className = 'tgroup';
+  var joy = document.createElement('div'); joy.className = 'joy';
+  joy.innerHTML = '<div class="who">' + label + '</div><div class="knob"></div>';
+  var knob = joy.querySelector('.knob');
+  var jump = document.createElement('button'); jump.className = 'jump'; jump.textContent = '跳';
+  if (playerIdx === 0){ g.appendChild(joy); g.appendChild(jump); }
+  else { g.appendChild(jump); g.appendChild(joy); }
+  var joyId = null;
+  function joyMove(e){
+    var r = joy.getBoundingClientRect();
+    var cx = r.left + r.width/2;
+    var dx = (e.clientX - cx) / (r.width/2);
+    dx = Math.max(-1, Math.min(1, dx));
+    knob.style.transform = 'translate(calc(-50% + ' + (dx*30) + 'px), -50%)';
+    inputs[playerIdx].l = dx < -0.32;
+    inputs[playerIdx].r = dx > 0.32;
+  }
+  joy.addEventListener('pointerdown', function(e){ joyId = e.pointerId; joy.setPointerCapture(e.pointerId); joyMove(e); e.preventDefault(); });
+  joy.addEventListener('pointermove', function(e){ if (e.pointerId===joyId) joyMove(e); });
+  function joyEnd(e){ if (e.pointerId===joyId){ joyId=null; inputs[playerIdx].l=false; inputs[playerIdx].r=false;
+    knob.style.transform='translate(-50%,-50%)'; } }
+  joy.addEventListener('pointerup', joyEnd); joy.addEventListener('pointercancel', joyEnd);
+  jump.addEventListener('pointerdown', function(e){ inputs[playerIdx].j = true; e.preventDefault(); });
+  jump.addEventListener('pointerup', function(){ inputs[playerIdx].j = false; });
+  jump.addEventListener('pointercancel', function(){ inputs[playerIdx].j = false; });
+  jump.addEventListener('pointerleave', function(){ inputs[playerIdx].j = false; });
+  return g;
+}
+function buildTouch(){
+  var layer = document.getElementById('touchLayer');
+  layer.innerHTML = '';
+  var show = touchMode==='on' || (touchMode==='auto' && isTouchDev);
+  layer.classList.toggle('show', show);
+  if (!show) return;
+  if (mode==='local'){
+    layer.appendChild(makeControlSet(0,'后位 · 左'));
+    layer.appendChild(makeControlSet(1,'前位 · 右'));
+  } else if (mode==='solo'){
+    var g = makeControlSet(0,'后位（你）'); g.className += ' solo-set';
+    /* 单人时摇杆在左、跳在右，摊满整行更好按 */
+    layer.appendChild(g);
+  } else if (mode==='online'){
+    var idx = net.isGuest ? 1 : 0;
+    var g2 = makeControlSet(idx, net.isGuest ? '前位（你）' : '后位（你）');
+    g2.className += ' solo-set';
+    if (net.isGuest){ g2.style.flexDirection = 'row-reverse'; }
+    layer.appendChild(g2);
+  }
+}
+
+/* ================= 联机（服务器权威运算） ================= */
+/* 手机只发按键、只渲染：物理全在服务器上跑（60Hz 运算、20Hz 下发状态）。
+   WebSocket 地址跟页面同源：http://8.138.204.11/taiguan/ -> ws://8.138.204.11/taiguan/ws/
+   nginx 把 /taiguan/ws/ 反代到本机 127.0.0.1:8765 的游戏服务。 */
+var WS_URL = (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/taiguan/ws/';
+function teardownNet(){
+  try{ if (net.ws) net.ws.close(); }catch(e){}
+  net = { ws:null, connected:false, isGuest:false, player:0, code:null };
+}
+function connectWS(){
+  teardownNet();
+  var ws;
+  try{ ws = new WebSocket(WS_URL); }
+  catch(e){ setStatus('<span class="err">连不上游戏服务器。</span>'); return null; }
+  net.ws = ws;
+  ws.onmessage = function(ev){
+    var d; try{ d = JSON.parse(ev.data); }catch(e){ return; }
+    if (!d || !d.t) return;
+    if (d.t==='created'){
+      net.code = d.code; net.player = 0; net.isGuest = false;
+      document.getElementById('roomCode').textContent = d.code;
+      document.getElementById('codeBox').style.display = 'inline';
+      setStatus('房间 <b>' + d.code + '</b> 已开好，等朋友输入这个码加入。你是<b>后位</b>，运算在服务器上。');
+      buildTouch();
+    }
+    if (d.t==='joined'){
+      net.connected = true; net.isGuest = true; net.player = 1; net.code = d.code;
+      setStatus('<span class="good"><b>已加入房间 ' + esc(d.code) + '。</b></span> 你是<b>前位</b>（右侧摇杆 + 跳，或 ←/→ + ↑）。等房主点「开始送行」。');
+      buildTouch();
+    }
+    if (d.t==='peer_joined'){
+      net.connected = true;
+      setStatus('<span class="good"><b>对方已加入。</b></span> 你是<b>后位</b>。点「开始送行」出发。');
+      buildTouch();
+    }
+    if (d.t==='peer_left'){
+      net.connected = false;
+      setStatus('<span class="err">对方断开了连接。</span> 可以重新创建/加入房间。');
+    }
+    if (d.t==='error'){ setStatus('<span class="err">' + esc(d.msg || '服务器返回错误') + '</span>'); }
+    if (d.t==='started'){ reset(); state.phase='play'; hideBanner(); setStatus('送行中——服务器在运算，两人只发按键。留意棺材上那位的位置。'); }
+    if (d.t==='reset'){ reset(); setStatus('队伍回到了起点。'); }
+    if (d.t==='pong'){ var rtt = Date.now() - d.ts; var el = document.getElementById('rttBox'); if (el){ el.style.display='block'; el.textContent = '延迟 ' + rtt + 'ms'; } }
+    if (d.t==='state'){ applyRemoteState(d.s); }
+  };
+  ws.onclose = function(){
+    if (net.connected){ net.connected = false; setStatus('<span class="err">和服务器断开了。</span> 重新创建/加入房间。'); }
+  };
+  return ws;
+}
+function applyRemoteState(s){
+  state.b[0].x = s.b0[0]; state.b[0].h = s.b0[1]; state.b[0].ground = s.b0[2]; state.b[0].face = s.b0[3]; state.b[0].moving = s.b0[4];
+  state.b[1].x = s.b1[0]; state.b[1].h = s.b1[1]; state.b[1].ground = s.b1[2]; state.b[1].face = s.b1[3]; state.b[1].moving = s.b1[4];
+  state.corpse = s.c; state.tilt = s.ti; state.time = s.tm;
+  if (s.ya){ state.ya = {x:s.ya[0], h:s.ya[1], active:!!s.ya[2], next: state.ya.next}; }
+  state.buffUntil = state.time + (s.bf||0);
+  if (s.ph !== state.phase){
+    if (s.ph==='fail' && state.phase==='play'){ state.phase='fail'; showBanner('送葬失败', s.why||''); setStatus('<span class="err"><b>失败。</b></span> ' + esc(s.why)); }
+    else if (s.ph==='win' && state.phase==='play'){ state.phase='win'; showBanner('送达墓园','棺材平稳落地，全程用时 ' + state.time.toFixed(1) + ' 秒。'); setStatus('<span class="good"><b>成功送达！</b></span>'); }
+    else state.phase = s.ph;
+  }
+  var mid = (state.b[0].x + state.b[1].x)/2;
+  camX = Math.max(-40, Math.min(mid - W*0.42, WORLD_END - W + 80));
+  if (s.ph==='fail' || s.ph==='win' || s.ph==='ready'){
+    dispB[0].x = state.b[0].x; dispB[0].h = state.b[0].h;
+    dispB[1].x = state.b[1].x; dispB[1].h = state.b[1].h;
+  }
+  if (state.b[0].moving) walkPhase[0] += 0.19;
+  if (state.b[1].moving) walkPhase[1] += 0.19;
+}
+document.getElementById('createBtn').addEventListener('click', function(){
+  setStatus('正在向服务器创建房间…');
+  connectWS();
+  var ws = net.ws;
+  if (!ws) return;
+  ws.onopen = function(){ ws.send(JSON.stringify({t:'create'})); };
+  setTimeout(function(){
+    if (!net.code) setStatus('<span class="err">连不上游戏服务器。</span> 检查网络后重试。');
+  }, 5000);
+  buildTouch();
+});
+document.getElementById('joinBtn').addEventListener('click', function(){
+  var code = document.getElementById('joinInput').value.trim().toUpperCase();
+  if (code.length !== 5){ setStatus('<span class="err">房间码是 5 位</span>，检查一下再输。'); return; }
+  setStatus('正在连接房间 <b>' + esc(code) + '</b>…');
+  connectWS();
+  var ws = net.ws;
+  if (!ws) return;
+  ws.onopen = function(){ ws.send(JSON.stringify({t:'join', code:code})); };
+  setTimeout(function(){
+    if (!net.connected) setStatus('<span class="err">连不上这个房间。</span> 确认房间码没输错、房主还开着页面。');
+  }, 9000);
+  buildTouch();
+});
+/* 同步循环：每 50ms 只发自己的按键，不发任何游戏状态 */
+var lastSync = 0, lastPing = 0;
+function netTick(now){
+  if (mode!=='online' || !net.ws || net.ws.readyState !== 1) return;
+  if (now - lastSync < 33) return;
+  lastSync = now;
+  var idx = net.isGuest ? 1 : 0;
+  net.ws.send(JSON.stringify({t:'input', i:{l:inputs[idx].l, r:inputs[idx].r, j:inputs[idx].j}}));
+  if (now - lastPing > 2000){ lastPing = now; net.ws.send(JSON.stringify({t:'ping', ts:Date.now()})); }
+}
+
+/* ================= 绘制 ================= */
+function wy(h){ return H - 92 - h; } /* 世界高度 -> 画布 y（地面基准线） */
+function drawFigure(x, groundH, opts){
+  /* 送葬人群：深色剪影 + 苍白脸 */
+  var y = wy(groundH);
+  ctx.fillStyle = opts.color || '#131316';
+  ctx.beginPath(); /* 长裙/大衣身 */
+  ctx.moveTo(x-11, y); ctx.lineTo(x-7, y-52); ctx.lineTo(x+7, y-52); ctx.lineTo(x+11, y);
+  ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#d9d4c8'; /* 脸 */
+  ctx.beginPath(); ctx.arc(x, y-60, 7.5, 0, 7); ctx.fill();
+  ctx.fillStyle = '#131316';
+  ctx.beginPath(); ctx.ellipse(x, y-67, 9, 4.5, 0, Math.PI, 0); ctx.fill(); /* 帽檐/发 */
+  if (opts.hat){ ctx.fillRect(x-5, y-76, 10, 9); ctx.fillRect(x-9, y-68, 18, 3); }
+  ctx.fillStyle = '#131316';
+  ctx.fillRect(x-1.5, y-57, 1.6, 1.6); ctx.fillRect(x+2.5, y-57, 1.6, 1.6); /* 眼 */
+}
+function drawBearer(b, idx){
+  var x = b.x - camX, feetY = wy(b.h);
+  var ph = walkPhase[idx];
+  var swing = b.moving ? Math.sin(ph)*13 : 0;
+  var bobA = b.moving ? Math.abs(Math.sin(ph))*2.4 : 0;
+  var bodyTop = feetY - 86 + bobA;
+  ctx.strokeStyle = '#0e0e11'; ctx.lineWidth = 6; ctx.lineCap = 'round';
+  ctx.beginPath(); /* 腿 */
+  ctx.moveTo(x, feetY-38+bobA); ctx.lineTo(x + swing, feetY);
+  ctx.moveTo(x, feetY-38+bobA); ctx.lineTo(x - swing, feetY - (b.moving?3:0));
+  ctx.stroke();
+  if (!b.ground){ /* 空中收腿 */
+    ctx.beginPath();
+    ctx.moveTo(x, feetY-38); ctx.lineTo(x+10*b.face, feetY-14);
+    ctx.moveTo(x, feetY-38); ctx.lineTo(x-8*b.face, feetY-18);
+    ctx.stroke();
+  }
+  ctx.fillStyle = '#15151a'; /* 燕尾服身 */
+  ctx.beginPath();
+  ctx.moveTo(x-10, feetY); ctx.lineTo(x-8, bodyTop+16); ctx.quadraticCurveTo(x, bodyTop+10, x+8, bodyTop+16);
+  ctx.lineTo(x+10, feetY-30); ctx.lineTo(x+4, feetY-34); ctx.lineTo(x-4, feetY-34); ctx.lineTo(x-10, feetY-30);
+  ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#e8e4da'; /* 衬衫三角 */
+  ctx.beginPath(); ctx.moveTo(x-4, bodyTop+17); ctx.lineTo(x+4, bodyTop+17); ctx.lineTo(x, bodyTop+30); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = '#15151a'; ctx.lineWidth = 5; /* 双臂上举托棺 */
+  ctx.beginPath();
+  ctx.moveTo(x-7, bodyTop+20); ctx.lineTo(x-11, bodyTop-8);
+  ctx.moveTo(x+7, bodyTop+20); ctx.lineTo(x+11, bodyTop-8);
+  ctx.stroke();
+  /* 骷髅头 */
+  ctx.fillStyle = '#ece8dd';
+  ctx.beginPath(); ctx.arc(x, bodyTop+2, 10.5, 0, 7); ctx.fill();
+  ctx.fillRect(x-6, bodyTop+9, 12, 6);
+  ctx.fillStyle = '#101013';
+  ctx.beginPath(); ctx.arc(x-4, bodyTop+1, 2.6, 0, 7); ctx.arc(x+4, bodyTop+1, 2.6, 0, 7); ctx.fill();
+  ctx.fillRect(x-0.8, bodyTop+4, 1.6, 3);
+  ctx.fillRect(x-4, bodyTop+12.5, 1.4, 2.6); ctx.fillRect(x+2.6, bodyTop+12.5, 1.4, 2.6);
+  /* 高礼帽 */
+  ctx.fillStyle = '#0c0c0f';
+  ctx.fillRect(x-13, bodyTop-9, 26, 3.4);
+  ctx.fillRect(x-8, bodyTop-24, 16, 15);
+  ctx.fillStyle = idx===0 ? '#3d3d45' : '#8f8c80';
+  ctx.fillRect(x-8, bodyTop-13, 16, 3);
+}
+function draw(){
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  if (state.phase==='ready'){
+    var midR = (state.b[0].x + state.b[1].x)/2;
+    camX = Math.max(-40, Math.min(midR - W*0.42, WORLD_END - W + 80));
+  }
+  var shX = state.shake ? (Math.random()-0.5)*state.shake : 0;
+  ctx.save(); ctx.translate(shX, 0);
+  /* 天空 */
+  var sky = ctx.createLinearGradient(0,0,0,H);
+  sky.addColorStop(0,'#57575e'); sky.addColorStop(0.65,'#3a3a40'); sky.addColorStop(1,'#2b2b30');
+  ctx.fillStyle = sky; ctx.fillRect(-10,0,W+20,H);
+  /* 月亮 */
+  ctx.fillStyle = 'rgba(232,230,220,0.85)';
+  ctx.beginPath(); ctx.arc(W*0.78, 62, 25, 0, 7); ctx.fill();
+  ctx.fillStyle = 'rgba(87,87,94,0.55)';
+  ctx.beginPath(); ctx.arc(W*0.78-11, 55, 21, 0, 7); ctx.fill();
+  /* 远山 */
+  ctx.fillStyle = '#333338';
+  ctx.beginPath(); ctx.moveTo(0, wy(0)-96);
+  for (var mx=0; mx<=W; mx+=60) ctx.lineTo(mx, wy(0)-96 - Math.sin((mx+camX*0.3)*0.008)*26 - 12);
+  ctx.lineTo(W, wy(0)); ctx.lineTo(0, wy(0)); ctx.closePath(); ctx.fill();
+  /* 铁栅栏 */
+  ctx.strokeStyle = 'rgba(16,16,19,0.8)'; ctx.lineWidth = 3;
+  var fenceY = wy(0) - 58;
+  ctx.beginPath(); ctx.moveTo(0, fenceY+22); ctx.lineTo(W, fenceY+22); ctx.stroke();
+  ctx.lineWidth = 2.4;
+  ctx.beginPath();
+  for (var fx = -(camX*0.85 % 26); fx < W+26; fx += 26){
+    ctx.moveTo(fx, fenceY+24); ctx.lineTo(fx, fenceY-16);
+    ctx.moveTo(fx-4, fenceY-11); ctx.lineTo(fx, fenceY-20); ctx.lineTo(fx+4, fenceY-11);
+  }
+  ctx.stroke();
+  /* 路灯 */
+  for (var li=0; li<6; li++){
+    var lx = li*760 + 300 - (camX % 4560);
+    if (lx < -80 || lx > W+80) continue;
+    var ly = wy(0);
+    ctx.strokeStyle = '#101013'; ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.moveTo(lx, ly); ctx.lineTo(lx, ly-168); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(lx, ly-168); ctx.quadraticCurveTo(lx+4, ly-182, lx+16, ly-180); ctx.stroke();
+    var glow = ctx.createRadialGradient(lx+18, ly-172, 2, lx+18, ly-172, 42);
+    glow.addColorStop(0,'rgba(246,220,150,0.85)'); glow.addColorStop(1,'rgba(246,220,150,0)');
+    ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(lx+18, ly-172, 42, 0, 7); ctx.fill();
+    ctx.fillStyle = '#f6dc96'; ctx.fillRect(lx+12, ly-180, 12, 15);
+    ctx.strokeStyle = '#101013'; ctx.lineWidth = 2; ctx.strokeRect(lx+12, ly-180, 12, 15);
+  }
+  /* 路面以下的暗土层（坑在这里露出） */
+  ctx.fillStyle = '#17171b'; ctx.fillRect(0, wy(0)+8, W, H-wy(0));
+  /* 平台（石板路） */
+  for (var i=0;i<PLATS.length;i++){
+    var p = PLATS[i], px = p.x - camX, pw = p.w, py = wy(p.top);
+    if (px+pw < -60 || px > W+60) continue;
+    var depth = Math.max(50, wy(0) - py + 46);
+    ctx.fillStyle = '#43434b'; ctx.fillRect(px, py, pw, depth);
+    ctx.fillStyle = '#5b5b64'; ctx.fillRect(px, py, pw, 9);
+    ctx.strokeStyle = 'rgba(18,18,22,0.6)'; ctx.lineWidth = 2;
+    ctx.beginPath();
+    for (var sx = px - (px % 46); sx < px+pw; sx += 46){ ctx.moveTo(sx, py+9); ctx.lineTo(sx-6, py+depth); }
+    ctx.moveTo(px, py+30); ctx.lineTo(px+pw, py+30);
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,0.07)'; ctx.fillRect(px, py, pw, 3);
+    ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.fillRect(px, py+depth-5, pw, 5);
+  }
+  /* 送葬人群 */
+  for (var mi=0; mi<MOURNERS.length; mi++){
+    var mxp = MOURNERS[mi] - camX;
+    if (mxp < -40 || mxp > W+40) continue;
+    drawFigure(MOURNERS[mi], groundAt(MOURNERS[mi]) === -Infinity ? 0 : groundAt(MOURNERS[mi]), {hat: mi%3===0});
+  }
+  /* 墓园拱门 */
+  var gx = GATE_X + 120 - camX;
+  if (gx > -220 && gx < W+220){
+    var gy = wy(55);
+    ctx.fillStyle = '#55555e';
+    ctx.fillRect(gx-95, gy-190, 34, 190); ctx.fillRect(gx+61, gy-190, 34, 190);
+    ctx.beginPath(); ctx.arc(gx, gy-190, 95, Math.PI, 0); ctx.lineTo(gx+95, gy-150); ctx.lineTo(gx-95, gy-150); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#2b2b30';
+    ctx.beginPath(); ctx.arc(gx, gy-168, 62, Math.PI, 0); ctx.lineTo(gx+62, gy); ctx.lineTo(gx-62, gy); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#ece8dd'; ctx.font = '700 17px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('墓 园', gx, gy-196);
+    /* 乌鸦 */
+    ctx.fillStyle = '#0d0d10';
+    ctx.beginPath(); ctx.ellipse(gx-38, gy-280, 10, 6.5, -0.3, 0, 7); ctx.fill();
+    ctx.beginPath(); ctx.arc(gx-29, gy-284, 4.6, 0, 7); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(gx-47, gy-278); ctx.lineTo(gx-58, gy-273); ctx.lineTo(gx-46, gy-273); ctx.closePath(); ctx.fill();
+  }
+  /* 隐藏的雅字 */
+  if (state.ya && state.ya.active){
+    var yx = state.ya.x - camX, yy = wy(state.ya.h) + Math.sin(state.time*3)*6;
+    if (yx > -60 && yx < W+60){
+      var yglow = ctx.createRadialGradient(yx, yy, 4, yx, yy, 46);
+      yglow.addColorStop(0,'rgba(232,193,90,0.85)'); yglow.addColorStop(1,'rgba(232,193,90,0)');
+      ctx.fillStyle = yglow; ctx.beginPath(); ctx.arc(yx, yy, 46, 0, 7); ctx.fill();
+      ctx.fillStyle = '#e8c15a'; ctx.font = '700 34px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('雅', yx, yy+12);
+    }
+  }
+  if (state.time < state.buffUntil){
+    ctx.fillStyle = 'rgba(232,193,90,0.95)'; ctx.font = '700 15px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('雅 · 无敌飞行 ' + Math.max(0, state.buffUntil - state.time).toFixed(1) + 's', W/2, 34);
+  }
+  /* 抬棺人（联机时用插值位置画，状态 30Hz 下发也不会一顿一顿） */
+  var vb = state.b;
+  if (mode==='online'){
+    for (var di=0; di<2; di++){
+      dispB[di].x += (state.b[di].x - dispB[di].x) * 0.35;
+      dispB[di].h += (state.b[di].h - dispB[di].h) * 0.35;
+    }
+    vb = [{x:dispB[0].x, h:dispB[0].h, moving:state.b[0].moving, ground:state.b[0].ground, face:state.b[0].face},
+          {x:dispB[1].x, h:dispB[1].h, moving:state.b[1].moving, ground:state.b[1].ground, face:state.b[1].face}];
+  }
+  drawBearer(vb[0], 0);
+  drawBearer(vb[1], 1);
+  /* 棺材 + 上面那位 */
+  var b0 = vb[0], b1 = vb[1];
+  var ax = b0.x - camX, ay = wy(b0.h + 150) - 8;
+  var bx = b1.x - camX, by = wy(b1.h + 150) - 8;
+  var ang = Math.atan2(by-ay, bx-ax);
+  var mxp2 = (ax+bx)/2, myp = (ay+by)/2;
+  ctx.save(); ctx.translate(mxp2, myp); ctx.rotate(ang);
+  var CL = Math.hypot(bx-ax, by-ay) + 56;
+  ctx.fillStyle = '#241f19';
+  ctx.beginPath();
+  ctx.moveTo(-CL/2, 0); ctx.lineTo(-CL/2+12, -17); ctx.lineTo(CL/2-12, -17); ctx.lineTo(CL/2, 0); ctx.lineTo(CL/2-10, 13); ctx.lineTo(-CL/2+10, 13);
+  ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = '#c9a86a'; ctx.lineWidth = 2; ctx.stroke();
+  ctx.fillStyle = '#c9a86a'; ctx.fillRect(-CL/2+16, -4, CL-32, 2.4);
+  ctx.font = '11px sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#d8c491';
+  ctx.fillText('✦ 安 息 ✦', 0, 9);
+  /* 躺着的那位 */
+  var cxp = state.corpse * (CL/2 - 44);
+  ctx.save(); ctx.translate(cxp, -17);
+  ctx.fillStyle = '#191920';
+  ctx.beginPath(); ctx.ellipse(0, -6, 34, 8.5, 0, 0, 7); ctx.fill(); /* 身体 */
+  ctx.fillStyle = '#e6e1d3';
+  ctx.beginPath(); ctx.arc(-38, -8, 9, 0, 7); ctx.fill(); /* 头 */
+  ctx.fillStyle = '#101013';
+  ctx.beginPath(); ctx.arc(-40, -9, 1.7, 0, 7); ctx.arc(-35, -9, 1.7, 0, 7); ctx.fill();
+  ctx.strokeStyle = '#191920'; ctx.lineWidth = 4; /* 交叉的手臂 */
+  ctx.beginPath(); ctx.moveTo(-12, -11); ctx.lineTo(2, -4); ctx.moveTo(2, -11); ctx.lineTo(-12, -4); ctx.stroke();
+  ctx.fillStyle = '#a33b34'; ctx.beginPath(); ctx.arc(-2, -9, 3.4, 0, 7); ctx.fill(); /* 胸前小花 */
+  ctx.restore();
+  ctx.restore();
+  /* 失败时掉落的那位 */
+  if (state.phase==='fail' && Math.abs(state.corpse) >= 1){
+    state.fallY = Math.min(state.fallY + 6, 190);
+    ctx.save(); ctx.translate(mxp2 + state.corpse*70, myp + state.fallY); ctx.rotate(state.corpse*1.2);
+    ctx.fillStyle = '#191920'; ctx.beginPath(); ctx.ellipse(0, 0, 32, 8.5, 0.4, 0, 7); ctx.fill();
+    ctx.fillStyle = '#e6e1d3'; ctx.beginPath(); ctx.arc(-36, -3, 9, 0, 7); ctx.fill();
+    ctx.restore();
+  }
+  ctx.restore();
+  /* 就绪提示 */
+  if (state.phase==='ready'){
+    ctx.fillStyle = 'rgba(12,12,15,0.55)'; ctx.fillRect(0,0,W,H);
+    ctx.fillStyle = '#eceaf2'; ctx.textAlign = 'center';
+    ctx.font = '700 ' + Math.max(17, Math.min(24, W*0.055)) + 'px sans-serif';
+    ctx.fillText('两人就位，棺材上肩', W/2, H/2 - 14);
+    ctx.font = Math.max(12, Math.min(15, W*0.036)) + 'px sans-serif'; ctx.fillStyle = '#c9c6d2';
+    ctx.fillText(mode==='online' ? '等房主点「开始送行」' : '点「开始送行」，或按任意移动键出发', W/2, H/2 + 20);
+  }
+  /* HUD 更新 */
+  document.getElementById('corpseDot').style.left = (50 + state.corpse*46) + '%';
+  document.getElementById('corpseDot').style.background = Math.abs(state.corpse) > 0.85 ? '#e0655f' : '#f2ead8';
+  var prog = Math.max(0, Math.min(1, ((b0.x + b1.x)/2 - 300) / (GATE_X - 300)));
+  document.getElementById('progFill').style.width = (prog*100).toFixed(1) + '%';
+}
+
+/* ================= 主循环 ================= */
+var lastT = 0;
+function loop(t){
+  requestAnimationFrame(loop);
+  var dt = Math.min(0.033, (t - lastT)/1000 || 0.016);
+  lastT = t;
+  if (mode!=='online') simulate(dt);
+  else if (state.phase==='play'){ /* 联机时镜头跟随服务器下发的位置 */
+    var mid=(state.b[0].x+state.b[1].x)/2;
+    camX += ((mid - W*0.42) - camX) * Math.min(1, dt*5);
+  }
+  netTick(t);
+  draw();
+}
+reset(); buildTouch(); resize();
+requestAnimationFrame(function(){ resize(); requestAnimationFrame(loop); });
+</script>
+</body>
+</html>
