@@ -1,0 +1,13 @@
+[Unit]
+Description=Taiguan server-authoritative game server
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/taiguan
+ExecStart=/usr/bin/python3 /opt/taiguan/server.py
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target
