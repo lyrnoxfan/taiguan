@@ -318,6 +318,12 @@ async def handler(ws, path=None):
                 msg = json.loads(raw)
             except (ValueError, TypeError):
                 continue
+            # A frame may be valid JSON yet not a JSON object (e.g. "[1,2]" or
+            # "null"). Calling .get() on it would raise AttributeError and kill
+            # this connection -- which in turn tears down the paired player's
+            # socket via the finally block below. Ignore such frames instead.
+            if not isinstance(msg, dict):
+                continue
             t = msg.get("t")
             if t == "create":
                 if room is not None:
@@ -351,7 +357,12 @@ async def handler(ws, path=None):
             elif t == "input":
                 if room is None:
                     continue
-                i = msg.get("i") or {}
+                # "i" must be a JSON object; a string/number/list here would
+                # raise AttributeError on i.get() and crash the handler (and
+                # with it both players). Fall back to neutral input instead.
+                i = msg.get("i")
+                if not isinstance(i, dict):
+                    i = {}
                 room.inputs[player] = {"l": bool(i.get("l")),
                                        "r": bool(i.get("r")),
                                        "j": bool(i.get("j"))}
